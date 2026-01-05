@@ -1,6 +1,27 @@
-from django.shortcuts import render
+from django.shortcuts import render, get_object_or_404
 from django.http import HttpResponse
 from datetime import datetime
+from products.models import Product
+
+# In views.py
+def product(request):
+    if request.method == 'GET':
+        products = Product.objects.all()  
+        return render(
+            request,
+            template_name='product/products_list.html',  
+            context={'products': products} 
+        )
+
+def product_detail(request, id):
+    if request.method == 'GET':
+        product = get_object_or_404(Product, id=id)
+        return render(
+            request,
+            template_name='product/products_detail.html',  
+            context={'product': product} 
+        )
+
 
 def korean_food(request):
     if request.method == 'GET':
