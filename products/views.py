@@ -1,40 +1,62 @@
-from django.shortcuts import render, get_object_or_404
-from django.http import HttpResponse
-from datetime import datetime
-from products.models import Product
+# products/views.py
+from django.shortcuts import render, get_object_or_404, redirect
+from django.contrib.auth.decorators import login_required
+from django.contrib import messages
+from django.db import models  # Добавьте эту строку
+from .models import Product, Review
+from .forms import ReviewForm
 
-# In views.py
-def product(request):
-    if request.method == 'GET':
-        products = Product.objects.all()  
-        return render(
-            request,
-            template_name='product/products_list.html',  
-            context={'products': products} 
-        )
+def product_list(request):
+    products = Product.objects.all()
+    return render(
+        request,
+        'product/products_list.html',
+        {'products': products}
+    )
 
 def product_detail(request, id):
-    if request.method == 'GET':
-        product = get_object_or_404(Product, id=id)
-        return render(
-            request,
-            template_name='product/products_detail.html',  
-            context={'product': product} 
-        )
+    product = get_object_or_404(Product, id=id)
+    reviews = product.reviews.all().order_by('-created_at')
+    
+    if request.method == 'POST':
+        if not request.user.is_authenticated:
+            messages.error(request, 'Войдите в систему, чтобы оставить отзыв.')
+            return redirect('login')
+        
+        form = ReviewForm(request.POST)
+        if form.is_valid():
+            review = form.save(commit=False)
+            review.product = product
+            review.user = request.user
+            review.save()
+            messages.success(request, 'Ваш отзыв добавлен!')
+            return redirect('product_detail', id=product.id)
+    else:
+        form = ReviewForm()
+    
+    # Используем models.Avg
+    average_rating = product.reviews.aggregate(models.Avg('rating'))['rating__avg'] or 0
+    
+    return render(
+        request,
+        'product/products_detail.html',
+        {
+            'product': product,
+            'reviews': reviews,
+            'form': form,
+            'average_rating': average_rating
+        }
+    )
 
-
-def korean_food(request):
-    if request.method == 'GET':
-        return HttpResponse("1. Kimchi \n 2. Bibimbap \n 3. Tteokbokki \n 4. Bulgogi/Galbi \n 5. Korean Fried Chicken (Dakgangjeong) \n")
-
-def time(request):
-    if request.method == 'GET':
-        now = datetime.now()
-        return HttpResponse(f"Time : {now}")
-
-def me(request):
-    if request.method == 'GET':
-        return HttpResponse("<img src='https://img.freepik.com/premium-vector/vector-illustration-programmer-flat-design-style_844724-3931.jpg?semt=ais_hybrid&w=740&q=80'> <p> My name is Elnura. I am 20 years old and live in Bishkek. My hobbies are playing guitar, drawing and reading books. </p>")
-
-
-# Create your views here.
+@login_required
+def delete_review(request, review_id):
+    review = get_object_or_404(Review, id=review_id)
+    
+    if review.user == request.user or request.user.is_staff:
+        product_id = review.product.id
+        review.delete()
+        messages.success(request, 'Отзыв удален.')
+    else:
+        messages.error(request, 'У вас нет прав для удаления этого отзыва.')
+    
+    return redirect('product_detail', id=product_id)

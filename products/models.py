@@ -1,6 +1,7 @@
+# products/models.py
 from django.db import models
+from django.contrib.auth.models import User
 
-# Create your models here.
 class Product(models.Model):
     product_name = models.CharField(max_length=150)
     image = models.ImageField(upload_to='products/')
@@ -13,6 +14,22 @@ class Product(models.Model):
         ("Chocolate", "Chocolate")
     )
     type_blog = models.CharField(max_length=150, choices=TYPE_PRODUCTS, default="Meat")
-    created_at = models.DateTimeField(auto_now_add=True)  
+    created_at = models.DateTimeField(auto_now_add=True)
+    
     def __str__(self):
         return self.product_name
+
+class Review(models.Model):
+    product = models.ForeignKey(Product, on_delete=models.CASCADE, related_name='reviews')
+    user = models.ForeignKey(User, on_delete=models.CASCADE)
+    text = models.TextField('Текст отзыва')
+    rating = models.IntegerField('Оценка', choices=[(i, i) for i in range(1, 6)])
+    created_at = models.DateTimeField('Дата создания', auto_now_add=True)
+
+    def __str__(self):
+        return f"Отзыв от {self.user} на {self.product}"
+    
+    class Meta:
+        verbose_name = 'Отзыв'
+        verbose_name_plural = 'Отзывы'
+        ordering = ['-created_at']
