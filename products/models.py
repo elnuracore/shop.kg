@@ -1,4 +1,3 @@
-# products/models.py
 from django.db import models
 from django.contrib.auth.models import User
 
@@ -6,6 +5,7 @@ class Product(models.Model):
     product_name = models.CharField(max_length=150)
     image = models.ImageField(upload_to='products/')
     description = models.TextField()
+    price = models.DecimalField(max_digits=10, decimal_places=2, default=0)  # ADD THIS LINE
     TYPE_PRODUCTS = (
         ("Meat", "Meat"),
         ("Bread", "Bread"),
@@ -22,14 +22,13 @@ class Product(models.Model):
 class Review(models.Model):
     product = models.ForeignKey(Product, on_delete=models.CASCADE, related_name='reviews')
     user = models.ForeignKey(User, on_delete=models.CASCADE)
-    text = models.TextField('Текст отзыва')
-    rating = models.IntegerField('Оценка', choices=[(i, i) for i in range(1, 6)])
-    created_at = models.DateTimeField('Дата создания', auto_now_add=True)
+    text = models.TextField('Review Text')
+    rating = models.IntegerField('Rating', choices=[(i, i) for i in range(1, 6)])
+    created_at = models.DateTimeField('Date Created', auto_now_add=True)
 
     def __str__(self):
-        return f"Отзыв от {self.user} на {self.product}"
+        return f"Review by {self.user} on {self.product}"
     
     class Meta:
-        verbose_name = 'Отзыв'
-        verbose_name_plural = 'Отзывы'
-        ordering = ['-created_at']
+        verbose_name = 'Review'
+        verbose_name_plural = 'Reviews'
